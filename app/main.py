@@ -30,6 +30,8 @@ import hmac
 import hashlib
 import time
 import math
+import logging
+logger = logging.getLogger(__name__)
 
 
 # -------------------------
@@ -225,10 +227,14 @@ def update_rider_location(
         }
 
     except Exception:
+        logger.exception(
+            "Rider location update failed for rider_id=%s",
+            rider_id
+        )
         db.rollback()
         raise HTTPException(
             status_code=503,
-            detail="Rider location saved in database but Redis update failed"
+            detail="Rider location update failed"
         )
 
 
