@@ -88,6 +88,7 @@ def dispatch_order_task(order_id: int):
             return {"error": "Restaurant location is missing"}
 
         now = datetime.now(timezone.utc)
+
         online_since = now - timedelta(
             seconds=LOCATION_FRESHNESS_SECONDS
         )
@@ -113,11 +114,13 @@ def dispatch_order_task(order_id: int):
             db.commit()
             return {"message": "An offer is already pending"}
 
-        # 6. Find riders previously attempted for this order.
+        # 6. Exclude riders previously attempted.
+        # Expired offers are allowed again.
         attempted_rows = db.query(
             RiderOffer.rider_id
         ).filter(
-            RiderOffer.order_id == order_id
+            RiderOffer.order_id == order_id,
+            RiderOffer.status != "EXPIRED"
         ).all()
 
         attempted_ids = {
@@ -135,6 +138,7 @@ def dispatch_order_task(order_id: int):
             db.commit()
             return {"error": "No online available riders found"}
 
+        # 8. Build unique rider-distance mapping.
         distances = {}
 
         for rider_id, distance_km in nearby_riders:
@@ -157,7 +161,7 @@ def dispatch_order_task(order_id: int):
             db.commit()
             return {"error": "No online available riders found"}
 
-        # 8. Get available riders.
+        # 9. Get available riders.
         riders = db.query(Rider).filter(
             Rider.id.in_(candidate_ids),
             Rider.is_available == 1
@@ -173,7 +177,7 @@ def dispatch_order_task(order_id: int):
             db.commit()
             return {"error": "No online available riders found"}
 
-        # 9. Get latest location timestamp for each available rider.
+        # 10. Get latest location timestamp for each available rider.
         location_rows = db.query(
             RiderLocation.rider_id,
             func.max(RiderLocation.created_at)
@@ -188,7 +192,7 @@ def dispatch_order_task(order_id: int):
             for rider_id, created_at in location_rows
         }
 
-        # 10. Count active assigned orders.
+        # 11. Count active assigned orders.
         active_rows = db.query(
             Order.rider_id,
             func.count(Order.id)
@@ -204,7 +208,7 @@ def dispatch_order_task(order_id: int):
             for rider_id, count in active_rows
         }
 
-        # 11. Count unexpired pending offers.
+        # 12. Count unexpired pending offers.
         pending_rows = db.query(
             RiderOffer.rider_id,
             func.count(RiderOffer.id)
@@ -221,7 +225,7 @@ def dispatch_order_task(order_id: int):
             for rider_id, count in pending_rows
         }
 
-        # 12. Build eligible rider candidates.
+        # 13. Build eligible rider candidates.
         candidates = []
 
         for rider_id in available_ids:
@@ -257,12 +261,12 @@ def dispatch_order_task(order_id: int):
             db.commit()
             return {"error": "No online available riders found"}
 
-        # 13. Nearest rider first.
+        # 14. Nearest rider first.
         candidates.sort(key=lambda item: item[0])
 
         last_retry_message = None
 
-        # 14. Final validation using database locks.
+        # 15. Final validation using database locks.
         for nearest_distance, nearest_rider_id in candidates:
 
             # Lock rider first.
@@ -376,7 +380,7 @@ def dispatch_order_task(order_id: int):
                 )
                 continue
 
-            # 15. Create rider offer.
+            # 16. Create rider offer.
             new_offer = RiderOffer(
                 rider_id=nearest_rider.id,
                 order_id=order_id,
@@ -404,7 +408,7 @@ def dispatch_order_task(order_id: int):
                 "distance_km": round(nearest_distance, 2)
             }
 
-        # 16. Retry if final validation failed.
+        # 17. Retry if final validation failed.
         if last_retry_message:
             dispatch_order_task.apply_async(
                 args=[order_id],
