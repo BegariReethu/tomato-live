@@ -1,3 +1,4 @@
+
 amqp==5.4.2
 annotated-doc==0.0.6
 annotated-types==0.8.0
@@ -61,66 +62,3 @@ vine==5.1.0
 watchfiles==1.3.0
 wcwidth==0.9.6
 websockets==16.1.1
-
-
-# Tomato Live
-
-A real-time food order dispatch and rider tracking backend built with FastAPI, PostgreSQL, Redis and Celery.
-
-## Features
-
-- JWT authentication and role-based access control
-- Order creation and idempotency
-- Order lifecycle and cancellation
-- Secure payment webhook with HMAC verification
-- Redis GEO-based nearby rider discovery
-- Asynchronous rider dispatch using Celery
-- Rider offers with expiry and capacity validation
-- Server-Sent Events (SSE) live order tracking
-- AI support tools for order status and delay classification
-- Automated API tests using Pytest
-
-## Tech Stack
-
-- Python
-- FastAPI
-- PostgreSQL
-- SQLAlchemy
-- Redis
-- Celery
-- JWT
-- Pytest
-
-## Setup
-
-1. Clone the repository.
-2. Create and activate a virtual environment.
-3. Install dependencies:
-
-   pip install -r requirements.txt
-
-4. Configure environment variables in `.env`.
-5. Start Redis and PostgreSQL.
-6. Initialize the database:
-
-   python init_db.py
-
-7. Start the API:
-
-   uvicorn app.main:app --reload
-
-8. Start the Celery worker:
-
-   celery -A app.celery_worker.celery_app worker --pool=solo --loglevel=info
-
-## API Documentation
-
-Once the API is running, visit:
-
-http://127.0.0.1:8000/docs
-
-## Tests
-
-Run:
-
-pytest -q
