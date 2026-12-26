@@ -1,17 +1,18 @@
 
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, Request, Header
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 from datetime import datetime, timezone, timedelta
 
+from app.database import get_db, engine, Base
+from app import models, support
 from app.redis_client import update_rider_location as save_rider_location_to_redis
 from app.orders import router as orders_router
 from app.eval import router as eval_router
 from app.auth import require_roles
 from app.orders import check_order_access
-from app.database import get_db
-from app import support
 from app.models import (
     Rider,
     RiderLocation,
@@ -31,10 +32,26 @@ import time
 import math
 
 
+# -------------------------
+# DATABASE INITIALIZATION
+# -------------------------
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Ensure all model tables are registered before creating tables.
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
+# -------------------------
+# FASTAPI APPLICATION
+# -------------------------
+
 app = FastAPI(
     title="Tomato Live API",
     description="Food order dispatch and live tracking backend",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 app.include_router(eval_router)
