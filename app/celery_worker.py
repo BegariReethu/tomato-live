@@ -1,10 +1,12 @@
-
+import os
 from celery import Celery
+
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
 
 celery_app = Celery(
     "tomato_live",
-    broker="redis://localhost:6379/0",
-    backend="redis://localhost:6379/1",
+    broker=f"{REDIS_URL.rstrip('/')}/0",
+    backend=f"{REDIS_URL.rstrip('/')}/1",
     include=["app.dispatch_tasks"]
 )
 
