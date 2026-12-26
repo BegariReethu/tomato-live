@@ -38,7 +38,6 @@ import math
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Ensure all model tables are registered before creating tables.
     Base.metadata.create_all(bind=engine)
     yield
 
@@ -181,37 +180,56 @@ def update_rider_location(
             detail="Rider not found"
         )
 
-    rider.latitude = location_data.latitude
-    rider.longitude = location_data.longitude
+    if not -90 <= location_data.latitude <= 90:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid latitude"
+        )
 
-    new_location = RiderLocation(
-        rider_id=rider_id,
-        latitude=location_data.latitude,
-        longitude=location_data.longitude
-    )
-
-    db.add(new_location)
-    db.commit()
-    db.refresh(rider)
+    if not -180 <= location_data.longitude <= 180:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid longitude"
+        )
 
     try:
+        rider.latitude = location_data.latitude
+        rider.longitude = location_data.longitude
+
+        # Mark rider available after location update.
+        rider.is_available = 1
+
+        new_location = RiderLocation(
+            rider_id=rider_id,
+            latitude=location_data.latitude,
+            longitude=location_data.longitude
+        )
+
+        db.add(new_location)
+
         save_rider_location_to_redis(
             rider_id,
             location_data.latitude,
             location_data.longitude
         )
+
+        db.commit()
+        db.refresh(rider)
+
+        return {
+            "message": "Rider location updated successfully",
+            "rider_id": rider_id,
+            "latitude": rider.latitude,
+            "longitude": rider.longitude,
+            "is_available": rider.is_available
+        }
+
     except Exception:
+        db.rollback()
         raise HTTPException(
             status_code=503,
             detail="Rider location saved in database but Redis update failed"
         )
-
-    return {
-        "message": "Rider location updated successfully",
-        "rider_id": rider_id,
-        "latitude": rider.latitude,
-        "longitude": rider.longitude
-    }
 
 
 # -------------------------
@@ -376,7 +394,9 @@ def accept_rider_offer(
             expiry_time = offer.expires_at
 
             if expiry_time.tzinfo is None:
-                expiry_time = expiry_time.replace(tzinfo=timezone.utc)
+                expiry_time = expiry_time.replace(
+                    tzinfo=timezone.utc
+                )
 
             if now > expiry_time:
                 offer.status = "EXPIRED"
