@@ -14,7 +14,7 @@ A real-time food ordering, rider dispatch, and live tracking backend built with 
 - Rider capacity validation
 - Server-Sent Events (SSE) for live order tracking
 - AI-assisted customer support tools
-- Automated tests using Pytest
+- Automated testing using Pytest
 
 ## Technology Stack
 
@@ -43,6 +43,7 @@ tomato-live/
 │   ├── models.py
 │   ├── orders.py
 │   ├── redis_client.py
+│   ├── run_services.py
 │   ├── schemas.py
 │   └── support.py
 ├── scripts/
@@ -77,7 +78,7 @@ cd tomato-live
 python -m venv .venv
 ```
 
-Activate it on Windows:
+Activate on Windows:
 
 ```powershell
 .venv\Scripts\Activate.ps1
@@ -97,7 +98,7 @@ Copy `.env.example` to `.env` and configure your local database credentials and 
 Copy-Item .env.example .env
 ```
 
-Do not commit `.env` or publish actual credentials.
+Never commit `.env` or publish actual credentials.
 
 ### 5. Start PostgreSQL and Redis
 
@@ -123,7 +124,7 @@ http://127.0.0.1:8000
 
 ### 8. Start the Celery worker
 
-In a separate terminal:
+Open a separate terminal and activate the virtual environment.
 
 ```bash
 celery -A app.celery_worker.celery_app worker --loglevel=info --pool=solo
@@ -131,7 +132,7 @@ celery -A app.celery_worker.celery_app worker --loglevel=info --pool=solo
 
 ## API Documentation
 
-When the API server is running, access the interactive Swagger documentation:
+When running locally, access Swagger:
 
 ```text
 http://127.0.0.1:8000/docs
@@ -153,7 +154,7 @@ http://127.0.0.1:8000/docs
 | POST | `/api/riders/{rider_id}/offers/{offer_id}/accept` | Accept a rider offer |
 | POST | `/api/payments/webhook` | Process payment webhook |
 
-Additional evaluation and customer support endpoints are available in the API documentation.
+Additional evaluation and customer support endpoints are available in Swagger.
 
 ## Running Tests
 
@@ -162,6 +163,8 @@ Run the automated test suite:
 ```bash
 pytest -q
 ```
+
+The local automated test suite has passed 133 tests.
 
 ## Load Simulation
 
@@ -175,24 +178,47 @@ Use a dedicated test database and Redis instance for load testing. Avoid running
 
 ## Deployment
 
-For deployment, configure:
+### Production URLs
 
-- A hosted PostgreSQL database
-- A Redis service
-- The API application
-- A Celery worker
-- Secure environment variables
+- **API:** https://tomato-live-qj0r.onrender.com
+- **Swagger:** https://tomato-live-qj0r.onrender.com/docs
 
-Configure the hosted database connection through `DATABASE_URL` and use strong, unique authentication and webhook secrets.
+The application is deployed on Render.
+
+Production configuration includes:
+
+- Hosted PostgreSQL database
+- Hosted Redis instance
+- FastAPI application
+- Celery background worker
+- Environment-based configuration
+
+The Render service starts both the API and Celery worker using:
+
+```bash
+python -m app.run_services
+```
+
+Configure secure environment variables for database access, Redis, authentication, and webhook verification.
 
 ## Security
 
 - Keep credentials in environment variables.
 - Never commit `.env` files.
-- Use strong JWT and webhook secrets.
+- Use strong, unique JWT and webhook secrets.
 - Verify payment webhook signatures.
-- Use appropriate authentication and authorization for protected endpoints.
+- Apply authentication and authorization to protected endpoints.
+- Use dedicated test resources for load testing.
 
 ## Project Status
 
-The automated test suite currently passes locally. Production deployment and live endpoint verification should be completed before considering the application production-ready.
+- Backend implementation completed.
+- Local automated tests: 133 passed.
+- Production deployment: Live.
+- Production API and health checks: Verified.
+- Production payment webhook: Successfully processed a test payment.
+- Production dispatch endpoint: Successfully queued a dispatch task.
+- Production rider offer generation and acceptance: Pending verification.
+- Production SSE tracking: Pending verification.
+
+This project demonstrates real-time order management, asynchronous dispatch, payment verification, geolocation-based rider discovery, and live tracking.
