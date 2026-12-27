@@ -210,6 +210,49 @@ Configure secure environment variables for database access, Redis, authenticatio
 - Apply authentication and authorization to protected endpoints.
 - Use dedicated test resources for load testing.
 
+
+## Testing Instructions and Test Accounts
+
+### Running Tests
+
+Activate the virtual environment and run:
+
+```bash
+pytest -q
+```
+
+The local automated test suite has passed 133 tests.
+
+### API Testing
+
+1. Start the application locally.
+2. Open `/docs` to access Swagger UI.
+3. Use the evaluation actor endpoint, when enabled, to generate test actors and authentication tokens.
+4. Authenticate using the appropriate customer, restaurant, or rider token.
+5. Test order creation, status transitions, payment processing, dispatch, rider offers, and tracking.
+
+### Test Account Security
+
+- Test actors and tokens should be generated dynamically.
+- Do not store real passwords, JWT tokens, or secrets in the repository.
+- Evaluation endpoints should only be enabled when required.
+- Disable evaluation endpoints when testing is complete.
+
+## AI Usage Log
+
+AI tools were used as development assistants during the Tomato Live project.
+
+Areas where AI assistance was used:
+
+- Understanding backend architecture and implementation approaches.
+- Debugging FastAPI, SQLAlchemy, Redis, and Celery integration issues.
+- Reviewing authentication, authorization, and payment webhook logic.
+- Assisting with automated test debugging and failure analysis.
+- Improving project documentation and deployment instructions.
+
+All generated suggestions were reviewed and tested by the developer. The final implementation, debugging decisions, integration, and verification were performed as part of the project development process.
+
+
 ## Project Status
 
 - Backend implementation completed.
